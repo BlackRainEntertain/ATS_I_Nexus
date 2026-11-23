@@ -40,31 +40,30 @@ def run(message_text):
     # }
 
     # --- GITHUB PUBLIC DEFAULT (Hochdeutsch - Flüssig & Klar) ---
-    #ticket = {
+    # ticket = {
     #    "owner": "GEE",
-    #    "voice_de": "de-AT-IngridNeural",
+    #    "voice_de": "de-DE-TanjaNeural",
     #    "voice_en": "en-US-AvaNeural",
-    #    "rate_de": "+9%",
+    #    "rate_de": "+8%",
     #    "rate_en": "-4%",
-    #    "pitch_de": "-3Hz",
+    #    "pitch_de": "+2Hz",
     #    "pitch_en": "-2Hz",
     #    "text": message_text.strip(),
     #    "timestamp": time.time()
-    #}
+    # }
 
-    # --- GITHUB PUBLIC DEFAULT (Hochdeutsch - Flüssig & Klar) ---
+    # --- AKTIVES SETUP (Österreichisch - IngridNeural) ---
     ticket = {
         "owner": "GEE",
-        "voice_de": "de-DE-TanjaNeural",
+        "voice_de": "de-AT-IngridNeural",
         "voice_en": "en-US-AvaNeural",
-        "rate_de": "+8%",
+        "rate_de": "+9%",
         "rate_en": "-4%",
-        "pitch_de": "+2Hz",
+        "pitch_de": "-3Hz",
         "pitch_en": "-2Hz",
         "text": message_text.strip(),
         "timestamp": time.time()
     }
-
 
     # Ticket in den zentralen Briefkasten werfen
     file_name = f"{int(time.time()*1000)}_GEE.json"
@@ -75,7 +74,6 @@ def run(message_text):
             json.dump(ticket, f, ensure_ascii=False)
     except Exception as e:
         print(f"Gee-Nexus-Fehler beim Schreiben: {e}")
-
 
 
 

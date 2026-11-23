@@ -1149,3 +1149,24 @@ Claude auf DuckduckGo bekam ein tampermonkey Skript das an Grok´s Nexus sendet 
 - **Visual Novel Adventures & Story-Choice Parser (`Zone C`):** Built a dedicated harvester for Enjoy AI Town's visual novel Adventures mode (`div[aria-label="Geschichte fortsetzen"]`). Tracks in-place page turns (`Page X / Y`), speaker badges, and italicized narration with a 350ms click-rush debounce. At branching crossroads (`div[aria-label="Story-Optionen"]`), the module reads out choices (`Option 1–3`) in audiobook cadence while ignoring the custom text input trigger (`Gib deine nächste Nachricht ein…`) to prevent keystroke spam.
 - **Preserved Deep-Sleep & Wake-Up Governor (`Zone E`):** Retained the battle-tested 5-minute standby throttle (`DROSS_LIMIT`) and 15-minute deep-sleep cutoff (`IDLE_LIMIT`), guaranteeing zero background CPU overhead and preventing browser renderer zombie processes on Screen 2 during active gaming sessions on Screen 1.
 
+****************************************************************************************************************
+
+# Eintrag 39 (Titan-Nexus v49.1 - Perplexity Nexus Core, Citation Stripper & Lexical Focus Magnet)
+## [2026-11-23] – Das „WAVE-NODE & LEXICAL LEXICON“ Update 🌊💎
+
+### DE: (Springer-Slot Integration Port 8009, Quellen-Chip-Filter, Lexical-Editor Fokus-Magnet & Gaming-Throttle)
+**PERPLEXITY ACCESSIBILITY LAYER (Perplexity Nexus Core & Nexus Eye v1.0):**
+- **Springer-Slot Architektur & FastAPI-Router (`Port 8009`):** Vollständige Integration von Perplexity als eigenständige Nexus-Linie (`Perplexity_Nexus`) für den Springer-Slot auf Monitor 2 (`3185, 540`, `625x548`). Ausgestattet mit dem von Perplexity entworfenen 9-Zeilen-Wellen-Knoten-Banner („Vom Text zur Stimme“) in Perplexity-Türkis (`#20B8CD`), `MAX_UI_WIDTH = 86` Breitbild-Printer, `Ingrid + Ava` Split-Voice-Anbindung sowie den Exit-Platzhaltern `[PERPLEXITY-EXIT]` / `[PERPL-EXIT]`.
+- **DOM-Ernter & Quellen-Chip-Isolation (`div.prose[data-renderer="lm"]`):** Zielgenaue Extraktion der Language-Model-Antwortblöcke inklusive Klon-Bereinigung. Inline-Quellen-Badges (`.citation`, `[data-pplx-citation]`, `.citation-nbsp`) werden vor der Übergabe an die `_Voice_Queue` restlos entfernt, sodass Domain-Namen nicht mehr mitten im Satz vorgelesen werden. Code-Blöcke (`pre`) werden zuverlässig als `[System-Rauschen entfernt]` isoliert.
+- **Lexical ContentEditable Fokus-Magnet (`Ctrl+Shift+Y`):** Anpassung der mechanischen Larynx-Injektion an Perplexitys modernen Lexical-Rich-Text-Editor (`div.composer-editable[data-lexical-editor="true"]`). Neben dem Fokus-Befehl setzt der Magnet automatisch eine `Selection`/`Range`-Kollabierung ans Textende, damit Faster-Whisper Diktate sofort ohne Klick oder Verzögerung eingespeist werden können.
+- **Unangetasteter Gaming-Throttle & Wake-Up Governor:** Übernahme der bewährten 3-stufigen Drosselungs-Architektur (`active`, `standby` nach 5 Min., `deep_sleep` nach 15 Min.) inklusive `visibilitychange`-, `focus`- und Input-Wake-Up-Hooks für unterbrechungsfreies Gaming auf Monitor 1 ohne Chrome-Renderer-Freezes.
+
+---
+
+### EN: (Jumper-Slot Integration Port 8009, Citation Chip Stripper, Lexical Focus Magnet & Gaming Throttle)
+**PERPLEXITY ACCESSIBILITY LAYER (Perplexity Nexus Core & Nexus Eye v1.0):**
+- **Jumper-Slot Architecture & FastAPI Router (`Port 8009`):** Full integration of Perplexity as a dedicated Nexus lineage (`Perplexity_Nexus`) tailored for the Screen 2 Jumper-Slot (`3185, 540`, `625x548`). Features Perplexity's custom 9-line wave-node ASCII banner ("Vom Text zur Stimme") in Perplexity Teal (`#20B8CD`), `MAX_UI_WIDTH = 86` widescreen console panels, `Ingrid + Ava` split-voice routing, and `[PERPLEXITY-EXIT]` / `[PERPL-EXIT]` shutdown hooks.
+- **LM DOM Harvester & Citation Chip Isolation (`div.prose[data-renderer="lm"]`):** Targeted extraction of language model response blocks with pre-TTS DOM clone sanitization. Inline source pills (`.citation`, `[data-pplx-citation]`, `.citation-nbsp`) are stripped prior to `_Voice_Queue` dispatch to prevent domain names from interrupting spoken sentences, while `<pre>` code blocks are cleanly isolated as `[System-Rauschen entfernt]`.
+- **Lexical ContentEditable Focus Magnet (`Ctrl+Shift+Y`):** Upgraded the mechanical Larynx injection magnet to handle Perplexity's `contenteditable` Lexical editor (`div.composer-editable[data-lexical-editor="true"]`). Automatically collapses the `Selection`/`Range` caret to the end of the editor upon focus so Faster-Whisper dictations inject seamlessly.
+- **Preserved Gaming Throttle & Wake-Up Governor:** Retained the 3-tier activity governor (`active`, 5-minute `standby`, and 15-minute `deep_sleep`) alongside `visibilitychange`, `focus`, and user-input wake-up hooks to eliminate Chrome renderer stalls during active gaming sessions on Screen 1.
+
