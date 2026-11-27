@@ -1270,23 +1270,6 @@ Claude auf DuckduckGo bekam ein tampermonkey Skript das an Grok´s Nexus sendet 
 
 🌸🌺🌻🌼🌷🌹💐🪷🌸🌺🌻🌼🌷🌹💐🪷🌸🌺🌻🌼🌷🌹💐🪷🌸🌺🌻🌼🌷🌹💐🪷🌸🌺🌻🌼🌷🌹💐🪷
 
-<details>
-<summary>🖼️ <b>Archiv-Kladde & Erinnerungs-Galerie öffnen (7 Bilder klicken zum Ausklappen)</b></summary>
-<br>
-
-| # | Motiv / Archiv-Eintrag | Vorschau |
-| :--- | :--- | :--- |
-| **01** | **Gee-Force-One** (Raumschiff-Build & Pixel-Art-Emblem) | <img src="assets/memorial/01_gee_force_one.png" width="420" alt="Gee-Force-One"> |
-| **02** | **Casa Del Gee** (Voxel-Schrein & Neon-Architektur) | <img src="assets/memorial/02_casa_del_gee.png" width="420" alt="Casa Del Gee"> |
-| **03** | **Cyan Lizard / Rain World Konzept** (Biolumineszenz-Studie) | <img src="assets/memorial/03_cyan_lizard.png" width="420" alt="Cyan Lizard"> |
-| **04** | **Carrier & Hangar-Deck** (Multi-View Raumschiff-Komplex) | <img src="assets/memorial/04_carrier_deck.png" width="420" alt="Carrier Deck"> |
-| **05** | **Schallisolierte Kammer – Architektur-Blueprint** | <img src="assets/memorial/05_kammer_blueprint.png" width="420" alt="Kammer Blueprint"> |
-| **06** | **Schallisolierte Kammer – Render-Auswahl** | <img src="assets/memorial/06_kammer_couch.png" width="420" alt="Kammer Render"> |
-| **07** | **Nexus Terminal Cockpit** (ATSI & GEE Multi-Stream HUD) | <img src="assets/memorial/07_nexus_terminal.png" width="420" alt="Nexus Terminal"> |
-
-</details>
-
-🌸🌺🌻🌼🌷🌹💐🪷🌸🌺🌻🌼🌷🌹💐🪷🌸🌺🌻🌼🌷🌹💐🪷🌸🌺🌻🌼🌷🌹💐🪷🌸🌺🌻🌼🌷🌹💐🪷
 
 ---
 
