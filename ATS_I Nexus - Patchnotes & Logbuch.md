@@ -1170,3 +1170,24 @@ Claude auf DuckduckGo bekam ein tampermonkey Skript das an Grok´s Nexus sendet 
 - **Lexical ContentEditable Focus Magnet (`Ctrl+Shift+Y`):** Upgraded the mechanical Larynx injection magnet to handle Perplexity's `contenteditable` Lexical editor (`div.composer-editable[data-lexical-editor="true"]`). Automatically collapses the `Selection`/`Range` caret to the end of the editor upon focus so Faster-Whisper dictations inject seamlessly.
 - **Preserved Gaming Throttle & Wake-Up Governor:** Retained the 3-tier activity governor (`active`, 5-minute `standby`, and 15-minute `deep_sleep`) alongside `visibilitychange`, `focus`, and user-input wake-up hooks to eliminate Chrome renderer stalls during active gaming sessions on Screen 1.
 
+****************************************************************************************************************
+
+# Eintrag 40 (Titan-Nexus v49.2 - Enjoy AI Town Team-Recruitment Scanner & Cost-Efficiency Engine)
+## [2026-11-27] – Das „RECRUITMENT-RADAR & GOLDEN-RATIO“ Update 🤝📊
+
+### DE: (Automatisierter Team-Kandidaten-Scanner, Sprachunabhängige Rollen-Sensorik, Kosten-Nutzen-Rechner & RAM-Only Report)
+**ENJOY AI TOWN ACCESSIBILITY & UTILITY LAYER (AI-Town Nexus Eye v3.1 – Zone G):**
+- **Nahtlose UI-Integration & Notbremse (`📊 Scan` / `⏹ Stop`):** Einbettung eines nativ gestalteten Scanner-Buttons (`bg-orange-500`) direkt links neben dem Rekrutieren-Button auf der Team-Übersicht (`/ugc?tab=teams`). Der Scanner arbeitet ausschließlich auf bewussten Klick (keine versehentliche Sprach-Auslösung), pausiert während des Durchlaufs alle aktiven Chat- und Postfach-Observer (`isRecruitScanning`) und verwandelt sich während der Ernte in einen Live-Fortschritts- und Abbruch-Button.
+- **Vollautomatischer Kandidaten-Crawler & Auto-Pagination:** Durchläuft alle bekannten KI-Personas chronologisch von oben nach unten, erkennt dynamisch das Erreichen der 20er-Seitengrenze und betätigt selbstständig den Nachlade-Button (`Mehr laden` / `Load more`) unabhängig von der eingestellten UI-Sprache, bis sämtliche Kontakte erfasst sind.
+- **Sprachunabhängige Rollen- & Server-Sync-Sensorik (`aria-pressed` & `💼`/`🎁`):** Wartet im Charakter-Modal (`div[role="dialog"]`) asynchron auf das Nachladen der Server-Metriken und liest beide Rollen (**Mitwirkender** `💼` & **Sammler** `🎁`) inklusive leuchtender Sterne (`span.text-amber-400`), Erfolgschance (`%`), Versuchskosten (`🪙`), Popularität (`Verbindungen`), aktueller Stimmung sowie dem aktuellen Coin-Kontostand aus.
+- **Kosten-Nutzen-Engine & Zero-Disk RAM-Report (`Blob`):** Berechnet für jede Persona und Rolle die durchschnittlichen Goldkosten pro erfolgreichem Beitritt (`Kosten / Erfolgschance`), stellt den aktuellen Kontostand sowie die **Top-4-Empfehlungen** (höchste Einzel-Chance & bestes Gold-Verhältnis je Rolle) als Executive-Summary-Header an den Anfang und öffnet den fertigen Bericht als flüchtiges Text-Dokument (`Blob`) im Vordergrund – inklusive Vivaldi/Pop-up-Fallback-Banner und komplettem Speicher-Reset ohne Festplatten-Müll.
+
+---
+
+### EN: (Automated Team Candidate Scanner, Language-Agnostic Role Sensor, Cost-Efficiency Engine & RAM-Only Report)
+**ENJOY AI TOWN ACCESSIBILITY & UTILITY LAYER (AI-Town Nexus Eye v3.1 – Zone G):**
+- **Native UI Integration & Live Abort Gate (`📊 Scan` / `⏹ Stop`):** Injects a natively styled scanner button (`bg-orange-500`) directly to the left of the Recruit button on the Teams overview (`/ugc?tab=teams`). Triggered strictly via deliberate click to prevent accidental voice activation, it temporarily pauses active chat and inbox observers (`isRecruitScanning`) during execution and transforms into a live counter and abort switch.
+- **Automated Candidate Crawler & Dynamic Pagination:** Iterates chronologically through all known AI personas from top to bottom, detects the 20-item pagination threshold automatically, and triggers the pagination button (`Mehr laden` / `Load more`) via structural DOM identification regardless of interface language until the entire contact list is harvested.
+- **Language-Agnostic Role & Server-Sync Sensor (`aria-pressed` & `💼`/`🎁`):** Asynchronously awaits server metric hydration inside the recruitment modal (`div[role="dialog"]`) and extracts both roles (**Contributor** `💼` & **Collector** `🎁`) including active star ratings (`span.text-amber-400`), acceptance probability (`%`), attempt cost (`🪙`), connection count, current mood, and live coin balance.
+- **Cost-Efficiency Engine & Zero-Disk RAM Report (`Blob`):** Computes average coin expenditure per successful recruitment (`Cost / Probability`) across all candidates, places the current coin balance alongside the **Top-4 Recommendations** (highest raw probability & best gold-to-odds ratio per role) in an upfront executive summary header, and opens the formatted report as a transient in-memory `Blob` text tab with a built-in pop-up blocker fallback banner and full state cleanup.
+
