@@ -1,0 +1,449 @@
+// ==UserScript==
+// @name         AI Town Nexus Eye v2.3 - Port 8008
+// @version      2.3.0
+// @description  Enjoy AI Town – stabiles Sammel-System (Grok-Architecture + Coldstart + Italic-Fix)
+// @author       Bre + Grok
+// @match        https://www.enjoy.ai/*
+// @match        https://enjoy.ai/*
+// @include      https://*.enjoy.ai/*
+// @grant        GM_xmlhttpRequest
+// @connect      127.0.0.1
+// @connect      127.0.0.1:8008
+// @run-at       document-end
+// ==/UserScript==
+
+(function () {
+    'use strict';
+
+    // === 1. HARDWARE- & NETZWERK-ANKER ===
+    const TARGET_PORT = "8008";
+    const ENDPOINT = `http://127.0.0.1:${TARGET_PORT}/webhook`;
+    const MIN_LENGTH = 3;
+
+    // =========================================================================
+    // === 2. DROSSLUNGS-PARAMETER (UNVERÄNDERT) ===
+    // =========================================================================
+    const PATIENCE_TIME = 3200;
+    const ADVENTURE_DELAY = 350;
+    const DROSS_LIMIT = 5 * 60 * 1000;
+    const IDLE_LIMIT = 15 * 60 * 1000;
+
+    // =========================================================================
+    // === 3. SYSTEM-STATUS & FIFO-QUEUE ===
+    // =========================================================================
+    let lastActivity = Date.now();
+    let lastSentHash = "";
+    let lastAdventureSignature = "";
+    let lastUrl = location.href;
+
+    let debounceTimer = null;
+    let adventureTimer = null;
+    let mutationObserver = null;
+    let idleCheckerInterval = null;
+    let isPaused = false;
+    let isSending = false;
+    let isRoomSealed = false;
+    const ticketQueue = [];
+
+    const simpleHash = str => {
+        let h = 0;
+        for (let i = 0; i < str.length; i++) h = ((h << 5) - h + str.charCodeAt(i)) | 0;
+        return h.toString(36);
+    };
+
+    const enqueueTicket = (text, sourceTag = "ai_town") => {
+        if (!text || text.length < MIN_LENGTH) return;
+
+        const currentHash = simpleHash(text.slice(0, 120));
+        if (currentHash === lastSentHash) return;
+        if (ticketQueue.some(item => item.hash === currentHash)) return;
+
+        ticketQueue.push({
+            text: text,
+            ts: Date.now(),
+            hash: currentHash,
+            source: sourceTag
+        });
+
+        processQueue();
+    };
+
+    const processQueue = () => {
+        if (isSending || ticketQueue.length === 0) return;
+
+        isSending = true;
+        const ticket = ticketQueue.shift();
+        lastSentHash = ticket.hash;
+
+        GM_xmlhttpRequest({
+            method: "POST",
+            url: ENDPOINT,
+            data: JSON.stringify(ticket),
+            headers: { "Content-Type": "application/json; charset=UTF-8" },
+            timeout: 7000,
+            onload: () => {
+                setTimeout(() => {
+                    isSending = false;
+                    processQueue();
+                }, 800);
+                console.log(`[NEXUS AI-Town] Ticket gesendet (${ticket.source}).`);
+            },
+            onerror: () => {
+                isSending = false;
+                console.log("[NEXUS AI-Town] Sendefehler");
+                setTimeout(processQueue, 1000);
+            },
+            ontimeout: () => {
+                isSending = false;
+                console.log("[NEXUS AI-Town] Timeout");
+                setTimeout(processQueue, 1000);
+            }
+        });
+    };
+
+    const cleanText = (t) => {
+        let text = (t || "").trim();
+        if (!text) return "";
+        if (text.includes("AI Town Nexus Eye") || text.includes("nexus-input-target")) return "";
+
+        const trash = [
+            /Play voice.*/i,
+            /Stimme abspielen.*/i,
+            /wants to hug you/i,
+            /wants to kiss you/i,
+            /buy a drink/i,
+            /Save as highlight/i,
+            /One more line/i,
+            /Geschichte fortsetzen/i,
+            /Tippen zum Fortfahren/i,
+            /\d+\s*Sekunden?/i,
+            /\d+\s*seconds?/i,
+            /_{3,}/g,
+            /\/{3,}/g
+        ];
+
+        trash.forEach(r => { text = text.replace(r, ''); });
+        return text.replace(/\s+/g, ' ').trim();
+    };
+
+    // =========================================================================
+    // === ZONE A: SPA-ROUTING & HISTORY-SCHUTZSCHILD (KEIN F5 NÖTIG) ===
+    // =========================================================================
+    const sealExistingChatHistory = (keepFreshPrelude = true) => {
+        const allBubbles = Array.from(document.querySelectorAll(
+            '[data-context-menu-allowed] p, p.rounded-3xl[class*="bg-[#1e140c]"], p[class*="bg-[#1e140c]"]'
+        ));
+
+        if (allBubbles.length === 0) {
+            isRoomSealed = false;
+            return;
+        }
+
+        // Erkennungsmerkmal für ein brandneues Erst-Gespräch (3 Opening-Bubbles + Übersetzen-Prompt)
+        const isFreshOpening = !!document.querySelector('[data-opening-translation-prompt]') && allBubbles.length <= 4;
+        const cutoff = (keepFreshPrelude && isFreshOpening) ? 0 : allBubbles.length;
+
+        for (let i = 0; i < cutoff; i++) {
+            allBubbles[i].setAttribute('data-nexus-read', 'true');
+        }
+
+        isRoomSealed = true;
+        console.log(`[NEXUS AI-Town] Historie versiegelt (${cutoff}/${allBubbles.length}).`);
+    };
+
+
+    const onRouteChange = () => {
+        lastAdventureSignature = "";
+        isRoomSealed = false;
+        clearTimeout(debounceTimer);
+        clearTimeout(adventureTimer);
+
+        setTimeout(() => {
+            if (isAdventureView()) {
+                harvestAdventure();
+            } else {
+                sealExistingChatHistory(true);
+                harvestRegularChat();
+            }
+            markInput();
+        }, 900);
+    };
+
+    const initSpaWatcher = () => {
+        const wrap = (type) => {
+            const orig = history[type];
+            return function (...args) {
+                const res = orig.apply(this, args);
+                window.dispatchEvent(new Event('nexus-route-change'));
+                return res;
+            };
+        };
+        history.pushState = wrap('pushState');
+        history.replaceState = wrap('replaceState');
+        window.addEventListener('popstate', () => window.dispatchEvent(new Event('nexus-route-change')));
+        window.addEventListener('nexus-route-change', onRouteChange);
+
+        setInterval(() => {
+            if (isPaused) return;
+            if (location.href !== lastUrl) {
+                lastUrl = location.href;
+                onRouteChange();
+            }
+        }, 1200);
+    };
+
+    // =========================================================================
+    // === ZONE B: REGULAR CHAT OBSERVER (CHRONOLOGISCH) ===
+    // =========================================================================
+    const harvestRegularChat = () => {
+        if (isPaused || isAdventureView()) return;
+
+        // Ein einziger kombinierter Selektor garantiert exakte DOM-Chronologie
+        const allBubbles = document.querySelectorAll(
+            '[data-context-menu-allowed] p, p.rounded-3xl[class*="bg-[#1e140c]"], p[class*="bg-[#1e140c]"]'
+        );
+
+        if (allBubbles.length === 0) return;
+
+        const unread = Array.from(allBubbles).filter(p => !p.hasAttribute('data-nexus-read'));
+
+        // Schutz gegen nachträglich geladene Chat-Historie beim Raumwechsel
+        if (!isRoomSealed && unread.length > 4) {
+            sealExistingChatHistory(false);
+            return;
+        }
+        isRoomSealed = true;
+
+        const allNew = [];
+
+        unread.forEach(p => {
+            const container = p.closest('[data-context-menu-allowed]');
+            if (container) {
+                const isOwn = !!(container.closest('.justify-end, .text-right') || p.closest('.justify-end'));
+                if (isOwn) {
+                    p.setAttribute('data-nexus-read', 'true');
+                    return;
+                }
+            }
+
+            const clone = p.cloneNode(true);
+            const btn = clone.querySelector('button');
+            if (btn) btn.remove();
+
+            const cleaned = cleanText(clone.textContent || "");
+            p.setAttribute('data-nexus-read', 'true');
+
+            if (cleaned.length >= MIN_LENGTH) {
+                allNew.push(cleaned);
+            }
+        });
+
+        if (allNew.length === 0) return;
+
+        const finalText = allNew.join('\n\n');
+        enqueueTicket(finalText, "ai_town");
+        console.log(`[NEXUS Chat] Ernte: ${allNew.length} Bubble(s) → Queue`);
+    };
+
+    // =========================================================================
+    // === ZONE C: ADVENTURES MODE OBSERVER ===
+    // =========================================================================
+    let lastChoiceSignature = "";
+
+    const isAdventureView = () => {
+        return !!document.querySelector(
+            'div[aria-label="Geschichte fortsetzen"], span[aria-label^="Seite "], div[aria-label="Story-Optionen"]'
+        );
+    };
+
+    const harvestAdventure = () => {
+        if (isPaused) return;
+
+        // 1. Prüfen, ob gerade das Auswahl-Menü ("Auswählen:") offen ist
+        const choiceGroup = document.querySelector('div[aria-label="Story-Optionen"]');
+        if (choiceGroup) {
+            const buttons = Array.from(choiceGroup.querySelectorAll('button'));
+            const options = buttons
+                .map(btn => cleanText(btn.textContent))
+                .filter(txt =>
+                    txt.length >= MIN_LENGTH &&
+                    !txt.startsWith("Gib deine nächste Nachricht") &&
+                    !txt.startsWith("Type your next message")
+                );
+
+            if (options.length > 0) {
+                const choiceSig = simpleHash(options.join("|"));
+                if (choiceSig !== lastChoiceSignature) {
+                    lastChoiceSignature = choiceSig;
+                    const formattedChoices = options
+                        .map((opt, idx) => `Option ${idx + 1}: ${opt}`)
+                        .join('\n\n');
+                    enqueueTicket(formattedChoices, "ai_town");
+                    console.log(`[NEXUS Adventure] ${options.length} Story-Optionen geerntet.`);
+                }
+            }
+            return;
+        }
+
+        // 2. Reguläre Story-Karte lesen ("Geschichte fortsetzen")
+        const card = document.querySelector('div[aria-label="Geschichte fortsetzen"]');
+        if (!card) return;
+
+        const pageSpan = card.querySelector('span[aria-label^="Seite "]');
+        const pageLabel = pageSpan ? pageSpan.textContent.trim() : "";
+
+        const speakerBadge = card.querySelector('span.rounded-full');
+        const speaker = speakerBadge ? cleanText(speakerBadge.textContent) : "";
+
+        const paragraphs = Array.from(card.querySelectorAll('.space-y-2 p'))
+            .map(p => cleanText(p.textContent))
+            .filter(t => t.length >= MIN_LENGTH);
+
+        if (paragraphs.length === 0) return;
+
+        const bodyText = paragraphs.join('\n\n');
+        const signature = `${pageLabel}::${bodyText.slice(0, 100)}`;
+
+        if (signature === lastAdventureSignature) return;
+        lastAdventureSignature = signature;
+
+        const formattedText = speaker ? `${speaker}: ${bodyText}` : bodyText;
+        enqueueTicket(formattedText, "ai_town");
+        console.log(`[NEXUS Adventure] Seite ${pageLabel || "?"} geerntet.`);
+    };
+
+    // =========================================================================
+    // === ZONE D: OBSERVER + DEBOUNCE ===
+    // =========================================================================
+    const startObserver = () => {
+        if (window.nexusObserverAITown) {
+            try { window.nexusObserverAITown.disconnect(); } catch (e) {}
+            window.nexusObserverAITown = null;
+        }
+        if (mutationObserver) return;
+
+        mutationObserver = new MutationObserver(() => {
+            if (isAdventureView()) {
+                clearTimeout(adventureTimer);
+                adventureTimer = setTimeout(() => {
+                    harvestAdventure();
+                }, ADVENTURE_DELAY);
+            } else {
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(() => {
+                    console.log("[NEXUS AI-Town] Text stabil. Ernte...");
+                    harvestRegularChat();
+                }, PATIENCE_TIME);
+            }
+        });
+
+        mutationObserver.observe(document.body, {
+            childList: true,
+            subtree: true,
+            characterData: true
+        });
+
+        window.nexusObserverAITown = mutationObserver;
+        isPaused = false;
+        console.log("[NEXUS AI-Town] Observer im Dienst.");
+    };
+
+    const stopObserver = () => {
+        if (mutationObserver) {
+            mutationObserver.disconnect();
+            mutationObserver = null;
+            window.nexusObserverAITown = null;
+        }
+        isPaused = true;
+        console.log("[NEXUS AI-Town] Tiefschlaf aktiviert.");
+    };
+
+    // =========================================================================
+    // === ZONE E: DEIN BEWÄHRTES IDLE / THROTTLE / WAKE-UP SYSTEM (1:1) ===
+    // =========================================================================
+    const getThrottleMode = () => {
+        const idleMs = Date.now() - lastActivity;
+        if (idleMs >= IDLE_LIMIT) return 'deep_sleep';
+        if (document.hidden || idleMs >= DROSS_LIMIT) return 'standby';
+        return 'active';
+    };
+
+    const startIdleChecker = () => {
+        if (idleCheckerInterval) return;
+        idleCheckerInterval = setInterval(() => {
+            const mode = getThrottleMode();
+            if (mode === 'deep_sleep') {
+                stopObserver();
+            } else if (document.hidden) {
+                if (isAdventureView()) harvestAdventure();
+                else harvestRegularChat();
+                if (!mutationObserver) startObserver();
+            }
+        }, 10000);
+    };
+
+    const wakeUpCall = () => {
+        lastActivity = Date.now();
+        isPaused = false;
+
+        if (window.nexusObserverAITown) {
+            try { window.nexusObserverAITown.disconnect(); } catch (e) {}
+            window.nexusObserverAITown = null;
+        }
+        mutationObserver = null;
+        startObserver();
+        console.log("[NEXUS AI-Town] Observer reaktiviert!");
+    };
+
+    // Events
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) wakeUpCall();
+    });
+    window.addEventListener('focus', wakeUpCall);
+
+    document.addEventListener('mousedown', () => {
+        if (getThrottleMode() !== 'active') wakeUpCall();
+        else lastActivity = Date.now();
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.ctrlKey && e.shiftKey && e.code === 'KeyY') {
+            if (getThrottleMode() !== 'active') wakeUpCall();
+            const input = document.getElementById('nexus-input-target');
+            if (input) input.focus();
+            return;
+        }
+        if (getThrottleMode() !== 'active') wakeUpCall();
+        else lastActivity = Date.now();
+    });
+
+    const markInput = () => {
+        const input = document.querySelector('textarea[data-chat-message-field], textarea[placeholder*="Message"], textarea[placeholder*="Nachricht"]');
+        if (input && input.id !== "nexus-input-target") {
+            input.id = "nexus-input-target";
+        }
+    };
+
+    // =========================================================================
+    // === START (SOFORT-BOOT OHNE F5) ===
+    // =========================================================================
+    const initNexus = () => {
+        initSpaWatcher();
+        startObserver();
+        startIdleChecker();
+        markInput();
+        setInterval(markInput, 2500);
+        setTimeout(() => {
+            if (isAdventureView()) harvestAdventure();
+            else sealExistingChatHistory(true);
+        }, 1200);
+        console.log("[NEXUS AI-Town v3.0] Modular Edition – Chat + Adventures + SPA-Shield aktiv.");
+    };
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initNexus);
+    } else {
+        initNexus();
+    }
+
+})();

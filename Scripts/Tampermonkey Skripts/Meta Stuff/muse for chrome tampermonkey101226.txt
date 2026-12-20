@@ -1,0 +1,289 @@
+// ==UserScript==
+// @name         Muse.ai Firefox (Aria Resonance)
+// @version      1.0
+// @description  Extrahiert Aria / Muse.ai Chat-Antworten für die barrierefreie Audio-Resonanz im Nexus-System.
+// @author       Architekt & Gee
+// @match        https://muse.ai*
+// @match        https://*.muse.ai/*
+// @grant        GM_xmlhttpRequest
+// @grant        unsafeWindow
+// @run-at       document-end
+// @connect      127.0.0.1
+// @connect      127.0.0.1:8010
+// @noframes     false
+// ==/UserScript==
+
+
+(function() {
+    'use strict';
+
+    // =========================================================================
+    // === 1. HARDWARE & NETZWERK-ANKER ========================================
+    // =========================================================================
+    const TARGET_PORT = "8010";
+    const ENDPOINT = `http://127.0.0.1:${TARGET_PORT}/webhook`;
+    const MIN_LENGTH = 3;
+
+    // =========================================================================
+    // === 2. BEWEGUNGS-PARAMETER ==============================================
+    // =========================================================================
+    const PATIENCE_TIME = 2200;
+    const DROSS_LIMIT = 5 * 60 * 1000;
+    const IDLE_LIMIT = 15 * 60 * 1000;
+
+    // =========================================================================
+    // === 3. SYSTEM-STATUS & FIFO-QUEUE =======================================
+    // =========================================================================
+    let lastActivity = Date.now();
+    let lastChatHash = "";
+    let lastArtifactSignature = "";
+    let lastUrl = location.href;
+
+    let debounceTimer = null;
+    let mutationObserver = null;
+    let observerInterval = null;
+    let isSending = false;
+    const ticketQueue = [];
+
+    const simpleHash = str => {
+        let h = 0;
+        for (let i = 0; i < str.length; i++) h = ((h << 5) - h + str.charCodeAt(i)) | 0;
+        return h.toString(36);
+    };
+
+    const cleanText = t => (t || "").replace(/\s+/g, " ").trim();
+
+    const enqueueTicket = (text, sourceTag = "ARIA") => {
+        if (!text || text.length < MIN_LENGTH) return;
+
+        const currentHash = simpleHash(text.slice(0, 120) + "_" + text.length);
+        if (ticketQueue.some(item => item.hash === currentHash)) return;
+
+        ticketQueue.push({
+            text: text,
+            ts: Date.now(),
+            hash: currentHash,
+            source: sourceTag
+        });
+
+        processQueue();
+    };
+
+    const processQueue = () => {
+        if (isSending || ticketQueue.length === 0) return;
+
+        isSending = true;
+        const ticket = ticketQueue.shift();
+
+        GM_xmlhttpRequest({
+            method: "POST",
+            url: ENDPOINT,
+            data: JSON.stringify(ticket),
+            headers: { "Content-Type": "application/json; charset=UTF-8" },
+            timeout: 7000,
+            onload: () => {
+                setTimeout(() => {
+                    isSending = false;
+                    processQueue();
+                }, 800);
+                console.log(`[NEXUS Muse] Ticket gesendet (${ticket.source}).`);
+            },
+            onerror: () => {
+                isSending = false;
+                console.log("[NEXUS Muse] Sendefehler");
+                setTimeout(processQueue, 2000);
+            },
+            ontimeout: () => {
+                isSending = false;
+                console.log("[NEXUS Muse] Timeout");
+                setTimeout(processQueue, 1000);
+            }
+        });
+    };
+
+    // =========================================================================
+    // === ZONE A: HAUPT-CHAT STREAM (MULTI-BUBBLE AGENT TURN) =================
+    // =========================================================================
+    const harvestChatZone = () => {
+        const allBubbles = Array.from(document.querySelectorAll('div[class*="hatch-chat-groupable-bubble"]'));
+        if (allBubbles.length === 0) return;
+
+        const lastBubble = allBubbles[allBubbles.length - 1];
+        if (!lastBubble.className.includes("hatch-agent-bubble-bg")) return;
+
+        // Alle zusammenhängenden Agent-Bubbles dieses Turns rückwärts einsammeln
+        let turnBubbles = [];
+        for (let i = allBubbles.length - 1; i >= 0; i--) {
+            const b = allBubbles[i];
+            if (b.className.includes("hatch-agent-bubble-bg")) {
+                turnBubbles.unshift(b);
+            } else {
+                break; // User-Bubble erreicht -> Stopp
+            }
+        }
+
+        // Warten, bis ALLE Bubbles dieses Turns fertig gestreamt sind
+        for (const b of turnBubbles) {
+            const proseNode = b.querySelector('.prose[data-hatch-markdown-streaming]');
+            if (proseNode && proseNode.getAttribute('data-hatch-markdown-streaming') !== 'false') {
+                return;
+            }
+        }
+
+        let storyFragments = [];
+        turnBubbles.forEach(bubble => {
+            const targetRoot = bubble.querySelector('.prose[data-hatch-markdown-streaming]') || bubble;
+            const elements = targetRoot.querySelectorAll('p, li, h1, h2, h3, h4, blockquote');
+
+            if (elements.length > 0) {
+                elements.forEach(el => {
+                    const txt = (el.textContent || "").trim();
+                    if (txt && !storyFragments.includes(txt)) storyFragments.push(txt);
+                });
+            } else {
+                const fallbackTxt = (targetRoot.textContent || "").trim();
+                if (fallbackTxt && !storyFragments.includes(fallbackTxt)) storyFragments.push(fallbackTxt);
+            }
+        });
+
+        const cleaned = storyFragments.join("\n").trim();
+        if (!cleaned || cleaned.endsWith("...")) return;
+
+        const chatHash = simpleHash(cleaned.slice(0, 120) + "_" + cleaned.length);
+        if (chatHash === lastChatHash) return;
+
+        lastChatHash = chatHash;
+        enqueueTicket(cleaned, "ARIA_CHAT");
+    };
+
+    // =========================================================================
+    // === ZONE B: MARKDOWN ARTIFACT PANEL (NUR WENN GEÖFFNET) ==================
+    // =========================================================================
+    const harvestArtifactZone = () => {
+        const editor = document.querySelector('div[data-hatch-link-entry-point*="markdown_artifact"][data-lexical-editor="true"]');
+        if (!editor || editor.offsetParent === null) {
+            lastArtifactSignature = "";
+            return;
+        }
+
+        const elements = editor.querySelectorAll('h1, h2, h3, h4, p, li, blockquote');
+        let lines = [];
+        elements.forEach(el => {
+            const txt = cleanText(el.textContent);
+            if (txt && !lines.includes(txt)) lines.push(txt);
+        });
+
+        if (lines.length === 0) return;
+
+        const bodyText = lines.join("\n");
+        const signature = simpleHash(bodyText.slice(0, 120) + "_" + bodyText.length);
+        if (signature === lastArtifactSignature) return;
+
+        lastArtifactSignature = signature;
+        enqueueTicket(bodyText, "ARIA_ARTIFACT");
+    };
+
+    // =========================================================================
+    // === ZONE C: FOKUS-MAGNET, GAMING-THROTTLE & OBSERVER ====================
+    // =========================================================================
+    const getThrottleMode = () => {
+        const idleMs = Date.now() - lastActivity;
+        if (idleMs >= IDLE_LIMIT) return 'deep_sleep';
+        if (document.hidden || idleMs >= DROSS_LIMIT) return 'standby';
+        return 'active';
+    };
+
+    const wakeUpCall = () => {
+        lastActivity = Date.now();
+        if (!mutationObserver) {
+            startObserver();
+            console.log("[NEXUS Muse] System aus Deep-Sleep reaktiviert.");
+        }
+    };
+
+    // Fokus-Magnet (Ctrl+Shift+Y -> Muse Textarea)
+    window.addEventListener('keydown', (e) => {
+        if (e.ctrlKey && e.shiftKey && e.code === 'KeyY') {
+            if (getThrottleMode() !== 'active') wakeUpCall();
+            const museInput = document.querySelector('textarea[aria-label="Message"], textarea[data-hatch-composer-prehydration-input]');
+            if (museInput) {
+                museInput.focus({ preventScroll: true });
+                museInput.style.outline = "2px solid #00E5FF";
+                setTimeout(() => { museInput.style.outline = "none"; }, 500);
+            }
+        }
+    });
+
+    const startObserver = () => {
+        if (window.nexusObserverMuse) {
+            try { window.nexusObserverMuse.disconnect(); } catch(e) {}
+            window.nexusObserverMuse = null;
+        }
+        if (mutationObserver) return;
+
+        mutationObserver = new MutationObserver(() => {
+            if (location.href !== lastUrl) {
+                lastUrl = location.href;
+                lastChatHash = ""; // Beim Chat-Wechsel letzte Nachricht des neuen Chats erlauben
+            }
+            const delay = getThrottleMode() === 'standby' ? PATIENCE_TIME * 2 : PATIENCE_TIME;
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(() => {
+                harvestArtifactZone();
+                harvestChatZone();
+            }, delay);
+        });
+
+        mutationObserver.observe(document.body, {
+            childList: true,
+            subtree: true,
+            characterData: true,
+            attributes: true,
+            attributeFilter: ['data-hatch-markdown-streaming']
+        });
+
+        window.nexusObserverMuse = mutationObserver;
+        console.log("[NEXUS Muse v2.2] Zonen-System aktiv.");
+    };
+
+    const stopObserver = () => {
+        if (mutationObserver) {
+            mutationObserver.disconnect();
+            mutationObserver = null;
+            console.log("[NEXUS Muse] Observer gestoppt (Deep-Sleep).");
+        }
+    };
+
+    const startIdleChecker = () => {
+        if (observerInterval) return;
+        observerInterval = setInterval(() => {
+            const mode = getThrottleMode();
+            if (mode === 'deep_sleep') {
+                stopObserver();
+            } else if (!mutationObserver) {
+                startObserver();
+            }
+        }, 4000);
+    };
+
+    // --- ACTIVITY & ALT-TAB LISTENER ---
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) wakeUpCall(); });
+    window.addEventListener('focus', wakeUpCall);
+    document.addEventListener('mousedown', wakeUpCall);
+    document.addEventListener('mousemove', () => {
+        if (getThrottleMode() === 'deep_sleep') wakeUpCall();
+        else lastActivity = Date.now();
+    }, { passive: true });
+    window.addEventListener('scroll', () => {
+        if (getThrottleMode() === 'deep_sleep') wakeUpCall();
+        else lastActivity = Date.now();
+    }, { passive: true });
+    document.addEventListener('keydown', () => {
+        if (getThrottleMode() !== 'active') wakeUpCall();
+        else lastActivity = Date.now();
+    });
+
+    // --- SYSTEM-START ---
+    startObserver();
+    startIdleChecker();
+})();

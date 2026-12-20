@@ -61,4 +61,9 @@ Nexus/ffprobe.exe
 **/AI_Mode_Historie_Collection/
 **/*.txt
 
+# --- AUSNAHME: TAMPERMONKEY-SKRIPTE ERLAUBEN ---
+!Scripts/Tampermonkey Skripts/**/*.txt
+!Scripts/PROJEKT_NEXUS_MANIFEST.txt
+
+
 
