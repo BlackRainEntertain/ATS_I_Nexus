@@ -96,13 +96,16 @@ def run_shutdown():
             if proc.info['name'] and proc.info['name'].lower() in ["python.exe", "pythonw.exe", "pwsh.exe", "powershell.exe", "ffplay.exe"]:
                 if proc.info['pid'] != current_pid:
                     proc.kill()
+            elif proc.info['name'] and proc.info['name'].lower() == "php.exe":
+                if "snappymail" in cmdline or "127.0.0.1:80" in cmdline:
+                    proc.kill()
         except: continue
 
     # --- SCHRITT 5: FENSTER-HYGIENE ---
     targets = [
         "AUDIO_MASTER_BUTLER_V43.9_TITAN_ULTRA", "AUDIO_MASTER_BUTLER_V45.0_SPLIT_TITAN",
         "ATSI_NEXUS", "GEE_AI_NEXUS", "VORTEX", "GPT_NEXUS", "LAVA", "LM Projekte", "Nexus", 
-        "_Voice_Queue", "cmd.exe"
+        "_Voice_Queue", "ARIA_WEBDE_BRIDGE", "cmd.exe"
     ]
     os.system('taskkill /f /im pythonw.exe /fi "WINDOWTITLE eq NEXUS_LAVA" >nul 2>&1')
     
@@ -118,6 +121,7 @@ def run_shutdown():
             if target.lower() in title.lower():
                 try: win.close()
                 except: pass
+
 
     # --- SCHRITT 6 & 7: DATEI-HYGIENE & PAPIERKORB-EXORZISMUS ---
     print("[!] Bereinige Cache & Tresore...")

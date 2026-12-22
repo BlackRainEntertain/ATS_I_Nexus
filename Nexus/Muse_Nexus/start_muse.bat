@@ -1,4 +1,6 @@
 @echo off
 title MUSE_NEXUS
+echo Starte Aria Web.de Bridge...
+schtasks /run /tn "AriaWebdeBridge" >nul
 echo Zuende Muses Nervensystem...
 py muse_router.py

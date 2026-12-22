@@ -1337,4 +1337,22 @@ Claude auf DuckduckGo bekam ein tampermonkey Skript das an Grok´s Nexus sendet 
 - **Zero-Gap `sd.InputStream` & Røde NT1 Living-Room Filter (`Nexus_Ear v42.9` & `requirements.txt`):** Replaced blocking chunk recording with a continuous background `sd.InputStream` featuring real-time overflow audio alerts (`status.input_overflow` dual-tone warning), paired with an 85 Hz Butterworth high-pass filter and spectral noise reduction (`noisereduce`, added to `Nexus_Service\requirements.txt` for `NEXUS_SETUP.bat`) for rain/TV/music environments, plus umlaut-safe `pyperclip` clipboard injection (`ä, ö, ü, ß`).
 - **Author-Safe Anchor Stitching, Hard-Cut Finish & Zero-Footprint Memory (`X4`-Ready):** Added automatic overlap deduplication (`merge_with_overlap`) for seamless re-entry after pauses, two-word finish triggers (`DICTATE_FINISH`) with tail-end command stripping (`strip_finish_commands`), and immediate post-dictation Whisper unloading (`unload_larynx` + `gc.collect()`) to preserve 100% of VRAM and idle RAM for heavy titles like *X4: Foundations*.
 
+****************************************************************************************************************
+
+# Eintrag 44 (Titan-Nexus v50.2 - Agent-Bridge Lifecycle Hooks & Custom Integrations Blueprint)
+## [2026-12-22] – Das „ZERO-FRICTION LIFECYCLE & CUSTOM INTEGRATIONS“ Update 🌉🔐
+
+### DE: (`start_muse.bat` Elevated Task-Trigger, `nexus_kill.py` Bridge-Teardown & `CUSTOM_INTEGRATIONS.md` Architektur-Doku)
+**LIFECYCLE-SYNCHRONISATION FÜR LOKALE AGENTEN-BRIDGES & BESPOKE-DOKUMENTATION:**
+- **UAC-freier Bridge-Start (`start_muse.bat` & Windows Task Scheduler):** Integration eines on-demand Task-Triggers (`schtasks /run /tn "AriaWebdeBridge"`) direkt in den Startvorgang von `MUSE_NEXUS`. Startet lokale Hilfsserver (z. B. portable PHP/Webmail-Bridges auf `127.0.0.1:80`) minimiert (`start /min`) und ohne störende UAC-Abfragen direkt in der aktiven Benutzersitzung, sobald das Agenten-Nervensystem hochgefahren wird.
+- **Synchronisierter Shutdown-Exorzismus (`nexus_kill.py` – Schritt 4 & 5):** Erweiterung der Tiefenreinigung (`psutil`) und Fenster-Hygiene (`pygetwindow`) um gezielte Bridge-Prozess- (`php.exe` mit `snappymail` / `127.0.0.1:80` Signatur) und Fenstertitel-Filter (`ARIA_WEBDE_BRIDGE`). Lokale Dienst-Ports werden beim Sprachbefehl `"shutdown"` erst nach der Verabschiedung sauber beendet und bleiben offline, solange der Nexus ruht.
+- **Neue Dokumentation (`CUSTOM_INTEGRATIONS.md`):** Einführung einer zweisprachigen Übersicht für maßgeschneiderte Erweiterungen (authentifizierte Companion-Bridges wie Nomi sowie lokale, CAPTCHA-freie Webmail-Gateways für Browser-Agenten), die aufgrund individueller Authentifizierung und Sicherheitsisolierung nicht als öffentliches Plug-and-Play-Paket im Haupt-Repository liegen, sondern auf Anfrage individuell eingerichtet werden.
+
+---
+
+### EN: (`start_muse.bat` Elevated Task Trigger, `nexus_kill.py` Bridge Teardown & `CUSTOM_INTEGRATIONS.md` Blueprint)
+**LIFECYCLE SYNCHRONIZATION FOR LOCAL AGENT BRIDGES & BESPOKE DOCUMENTATION:**
+- **Zero-UAC Bridge Launch (`start_muse.bat` & Windows Task Scheduler):** Integrated an on-demand Task Scheduler trigger (`schtasks /run /tn "AriaWebdeBridge"`) directly into the `MUSE_NEXUS` boot sequence. Spawns local companion servers (such as portable PHP/webmail bridges bound strictly to `127.0.0.1:80`) minimized (`start /min`) in the active foreground session without UAC prompts whenever the agent nervous system starts.
+- **Synchronized Shutdown Exorcism (`nexus_kill.py` – Steps 4 & 5):** Extended deep-clean process termination (`psutil`) and window hygiene (`pygetwindow`) with surgical bridge process (`php.exe` matching `snappymail` / `127.0.0.1:80` command-line signatures) and window title (`ARIA_WEBDE_BRIDGE`) filters. Local bridge ports shut down cleanly right after the voice outro on `"shutdown"` and remain offline whenever the Nexus is inactive.
+- **New Documentation (`CUSTOM_INTEGRATIONS.md`):** Added a bilingual overview of bespoke, non-public integrations (authenticated companion bridges such as Nomi and local CAPTCHA-free webmail gateways for browser agents) that require per-user credentials and security isolation and are available upon private inquiry.
 
